@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة د.محمد توفيق  PKI وإدارة الشهادات - تفاعلية</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.2em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #667eea;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 15px 25px;
+            background: #f0f0f0;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 10px 10px 0 0;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: #e0e0e0;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .simulation-area {
+            display: none;
+            min-height: 600px;
+        }
+
+        .simulation-area.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #667eea;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .visualization {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 30px;
+            min-height: 400px;
+            position: relative;
+        }
+
+        .entity {
+            position: absolute;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: bold;
+            transition: all 0.5s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            min-width: 120px;
+        }
+
+        .browser {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            left: 50px;
+            top: 50px;
+        }
+
+        .server {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            right: 50px;
+            top: 50px;
+        }
+
+        .ca {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 50px;
+        }
+
+        .intermediate {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+            left: 50%;
+            transform: translateX(-50%);
+            top: 250px;
+        }
+
+        .packet {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: #ffd700;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.5);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .connection-line {
+            position: absolute;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transform-origin: left center;
+            opacity: 0;
+            transition: opacity 0.5s;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+        }
+
+        .connection-line.active {
+            opacity: 1;
+            animation: flowLine 2s infinite;
+        }
+
+        @keyframes flowLine {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        .log {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-right: 3px solid #00ff00;
+            padding-right: 10px;
+        }
+
+        .log-entry.success {
+            color: #00ff00;
+            border-right-color: #00ff00;
+        }
+
+        .log-entry.error {
+            color: #ff4444;
+            border-right-color: #ff4444;
+        }
+
+        .log-entry.warning {
+            color: #ffaa00;
+            border-right-color: #ffaa00;
+        }
+
+        .log-entry.info {
+            color: #00aaff;
+            border-right-color: #00aaff;
+        }
+
+        .certificate-card {
+            background: #f8f9fa;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 10px 0;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .certificate-card:hover {
+            transform: translateX(-5px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .certificate-card.valid {
+            border-color: #28a745;
+        }
+
+        .certificate-card.invalid {
+            border-color: #dc3545;
+            background: #ffe0e0;
+        }
+
+        .certificate-card.revoked {
+            border-color: #ffc107;
+            background: #fff3cd;
+        }
+
+        .status-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-badge.valid {
+            background: #28a745;
+            color: white;
+        }
+
+        .status-badge.invalid {
+            background: #dc3545;
+            color: white;
+        }
+
+        .status-badge.revoked {
+            background: #ffc107;
+            color: black;
+        }
+
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .timeline-item {
+            display: flex;
+            align-items: center;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .timeline-marker {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #667eea;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-left: 20px;
+            z-index: 1;
+        }
+
+        .timeline-content {
+            flex: 1;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-right: 20px;
+            border-right: 4px solid #667eea;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .comparison-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: right;
+            font-weight: bold;
+        }
+
+        .comparison-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .comparison-table tr:hover {
+            background: #f0f0f0;
+        }
+
+        .check {
+            color: #28a745;
+            font-size: 20px;
+        }
+
+        .cross {
+            color: #dc3545;
+            font-size: 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .card {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.2);
+        }
+
+        .card-title {
+            font-size: 1.3em;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .metric-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-right: 4px solid;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            border-color: #ffc107;
+            color: #856404;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border-color: #17a2b8;
+            color: #0c5460;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                transform: translateX(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .animate-slide-right {
+            animation: slideInRight 0.5s ease-out;
+        }
+
+        .animate-slide-left {
+            animation: slideInLeft 0.5s ease-out;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin: 30px 0;
+            position: relative;
+        }
+
+        .step-indicator::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            right: 0;
+            left: 0;
+            height: 4px;
+            background: #e0e0e0;
+            z-index: 0;
+        }
+
+        .step {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            flex: 1;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            color: #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin: 0 auto 10px;
+            transition: all 0.3s;
+        }
+
+        .step.active .step-number {
+            background: #667eea;
+            color: white;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .step.completed .step-number {
+            background: #28a745;
+            color: white;
+        }
+
+        .step-label {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .step.active .step-label {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #d63384;
+        }
+
+        pre {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+            border-bottom: 1px dotted #667eea;
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            background-color: #555;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 10px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            right: 50%;
+            transform: translateX(50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            width: 200px;
+            font-size: 14px;
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .tab {
+                width: 100%;
+            }
+
+            .entity {
+                position: static !important;
+                margin: 10px auto;
+                transform: none !important;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 محاكاة PKI وإدارة الشهادات الرقمية د.محمد توفيق </h1>
+        <p class="subtitle">نظام تفاعلي لفهم عملية التحقق من الشهادات وطرق الإلغاء</p>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('verification')">
+                التحقق من الشهادات (5 خطوات)
+            </button>
+            <button class="tab" onclick="showTab('crl')">
+                CRL - القائمة السوداء
+            </button>
+            <button class="tab" onclick="showTab('ocsp')">
+                OCSP - السؤال المباشر
+            </button>
+            <button class="tab" onclick="showTab('stapling')">
+                OCSP Stapling - الحل الأمثل
+            </button>
+            <button class="tab" onclick="showTab('comparison')">
+                المقارنة الشاملة
+            </button>
+        </div>
+
+        <!-- Simulation 1: Certificate Verification -->
+        <div id="verification" class="simulation-area active">
+            <div class="control-panel">
+                <h3>🎯 محاكاة عملية التحقق الكاملة</h3>
+                <p>اضغط "بدء المحاكاة" لمشاهدة كيف يتحقق المتصفح من شهادة موقع البنك</p>
+                <button class="btn" onclick="startVerification()">▶️ بدء المحاكاة</button>
+                <button class="btn btn-danger" onclick="resetVerification()">🔄 إعادة تعيين</button>
+            </div>
+
+            <div class="step-indicator" id="verificationSteps">
+                <div class="step" id="step1">
+                    <div class="step-number">1</div>
+                    <div class="step-label">التحقق من النطاق</div>
+                </div>
+                <div class="step" id="step2">
+                    <div class="step-number">2</div>
+                    <div class="step-label">التحقق من التواريخ</div>
+                </div>
+                <div class="step" id="step3">
+                    <div class="step-number">3</div>
+                    <div class="step-label">التحقق من السلسلة</div>
+                </div>
+                <div class="step" id="step4">
+                    <div class="step-number">4</div>
+                    <div class="step-label">التحقق من الثقة</div>
+                </div>
+                <div class="step" id="step5">
+                    <div class="step-number">5</div>
+                    <div class="step-label">التحقق من الإلغاء</div>
+                </div>
+            </div>
+
+            <div class="visualization" id="verificationViz" style="height: 500px;">
+                <div class="entity browser" id="vBrowser">
+                    🌐<br>المتصفح<br>Chrome
+                </div>
+                <div class="entity server" id="vServer">
+                    🖥️<br>خادم البنك<br>ahli.com
+                </div>
+                <div class="entity intermediate" id="vIntermediate" style="display: none;">
+                    🔷<br>Intermediate<br>CA
+                </div>
+                <div class="entity ca" id="vCA" style="display: none;">
+                    🏢<br>Root CA<br>DigiCert
+                </div>
+            </div>
+
+            <div class="log" id="verificationLog">
+                <div class="log-entry info">📝 جاهز للبدء... انقر على "بدء المحاكاة"</div>
+            </div>
+
+            <div class="grid" style="margin-top: 30px;">
+                <div class="card">
+                    <div class="card-title">📋 شهادة الموقع</div>
+                    <div class="metric">
+                        <span>النطاق:</span>
+                        <span class="metric-value">ahli.com</span>
+                    </div>
+                    <div class="metric">
+                        <span>صالح من:</span>
+                        <span>01/01/2024</span>
+                    </div>
+                    <div class="metric">
+                        <span>صالح حتى:</span>
+                        <span>31/12/2024</span>
+                    </div>
+                    <div class="metric">
+                        <span>الحالة:</span>
+                        <span id="certStatus">⏳ انتظار</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">⚡ معلومات الأداء</div>
+                    <div class="metric">
+                        <span>الوقت المستغرق:</span>
+                        <span class="metric-value" id="verificationTime">0ms</span>
+                    </div>
+                    <div class="metric">
+                        <span>الخطوات المكتملة:</span>
+                        <span class="metric-value" id="completedSteps">0/5</span>
+                    </div>
+                    <div class="metric">
+                        <span>التوقيعات المتحققة:</span>
+                        <span class="metric-value" id="signaturesVerified">0</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">🔍 التفاصيل التقنية</div>
+                    <div class="metric">
+                        <span>خوارزمية التوقيع:</span>
+                        <span>SHA256-RSA</span>
+                    </div>
+                    <div class="metric">
+                        <span>حجم المفتاح:</span>
+                        <span>2048 بت</span>
+                    </div>
+                    <div class="metric">
+                        <span>سلسلة الثقة:</span>
+                        <span id="chainDepth">0 مستوى</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Simulation 2: CRL -->
+        <div id="crl" class="simulation-area">
+            <div class="control-panel">
+                <h3>📜 محاكاة CRL - القائمة السوداء</h3>
+                <p>شاهد كيف تعمل قائمة الشهادات الملغاة وما هي الفجوة الأمنية</p>
+                <div style="margin: 15px 0;">
+                    <label style="display: block; margin-bottom: 10px;">
+                        <strong>وقت نشر CRL (كل كم ساعة):</strong>
+                    </label>
+                    <input type="range" id="crlInterval" min="1" max="24" value="24" 
+                           oninput="document.getElementById('crlIntervalValue').textContent = this.value">
+                    <span id="crlIntervalValue" style="font-weight: bold; color: #667eea;">24</span> ساعة
+                </div>
+                <button class="btn" onclick="startCRLSimulation()">▶️ بدء المحاكاة</button>
+                <button class="btn btn-danger" onclick="triggerCertRevocation()">🚨 سرقة المفتاح!</button>
+                <button class="btn" onclick="resetCRL()">🔄 إعادة تعيين</button>
+            </div>
+
+            <div class="timeline" id="crlTimeline">
+                <div class="timeline-item">
+                    <div class="timeline-marker">⏰</div>
+                    <div class="timeline-content">
+                        <strong>00:00</strong> - نشر CRL اليومي<br>
+                        <small>آخر قائمة منشورة تحتوي على جميع الشهادات الملغاة</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <div class="card-title">⏱️ الفجوة الزمنية</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="crlGapProgress">0%</div>
+                    </div>
+                    <div class="metric">
+                        <span>وقت السرقة:</span>
+                        <span id="crlTheftTime">--:--</span>
+                    </div>
+                    <div class="metric">
+                        <span>النشر القادم:</span>
+                        <span id="crlNextPublish">--:--</span>
+                    </div>
+                    <div class="metric">
+                        <span>الفجوة:</span>
+                        <span class="metric-value" id="crlGap" style="color: #dc3545;">-- ساعة</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📊 إحصائيات CRL</div>
+                    <div class="metric">
+                        <span>حجم الملف:</span>
+                        <span class="metric-value">2.3 MB</span>
+                    </div>
+                    <div class="metric">
+                        <span>عدد الشهادات الملغاة:</span>
+                        <span class="metric-value" id="crlRevokedCount">50,000</span>
+                    </div>
+                    <div class="metric">
+                        <span>وقت التحميل:</span>
+                        <span class="metric-value">3-5 ثانية</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="log" id="crlLog">
+                <div class="log-entry info">📝 اضغط "بدء المحاكاة" لبدء محاكاة CRL</div>
+            </div>
+        </div>
+
+        <!-- Simulation 3: OCSP -->
+        <div id="ocsp" class="simulation-area">
+            <div class="control-panel">
+                <h3>💬 محاكاة OCSP - التحقق الفوري</h3>
+                <p>شاهد كيف يسأل المتصفح CA مباشرة عن حالة الشهادة</p>
+                <button class="btn" onclick="startOCSPSimulation()">▶️ بدء المحاكاة</button>
+                <button class="btn btn-danger" onclick="simulateOCSPRevocation()">🚨 إلغاء الشهادة</button>
+                <button class="btn" onclick="simulateOCSPCheck()">🔍 فحص شهادة</button>
+                <button class="btn" onclick="resetOCSP()">🔄 إعادة تعيين</button>
+            </div>
+
+            <div class="visualization" id="ocspViz" style="height: 400px; position: relative;">
+                <div class="entity browser" style="top: 50%; transform: translate(0, -50%);">
+                    🌐<br>المتصفح
+                </div>
+                <div class="entity ca" style="top: 50%; right: 50px; left: auto; bottom: auto; transform: translate(0, -50%);">
+                    🏢<br>OCSP<br>Responder
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <div class="card-title">⚡ الأداء</div>
+                    <div class="metric">
+                        <span>زمن الاستجابة:</span>
+                        <span class="metric-value" id="ocspLatency">200-500ms</span>
+                    </div>
+                    <div class="metric">
+                        <span>حجم الطلب:</span>
+                        <span>~200 بايت</span>
+                    </div>
+                    <div class="metric">
+                        <span>حجم الاستجابة:</span>
+                        <span>~500 بايت</span>
+                    </div>
+                    <div class="metric">
+                        <span>الفجوة الزمنية:</span>
+                        <span class="metric-value" style="color: #28a745;">دقائق فقط!</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">🕵️ الخصوصية</div>
+                    <div id="ocspPrivacyLog">
+                        <div style="padding: 10px; background: #fff3cd; border-radius: 5px; margin: 10px 0;">
+                            <strong>⚠️ تحذير:</strong> CA يسجل كل طلب!
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📈 الحالة الحالية</div>
+                    <div class="metric">
+                        <span>حالة الشهادة:</span>
+                        <span class="metric-value" id="ocspCertStatus" style="color: #28a745;">GOOD</span>
+                    </div>
+                    <div class="metric">
+                        <span>الطلبات المرسلة:</span>
+                        <span class="metric-value" id="ocspRequestCount">0</span>
+                    </div>
+                    <div class="metric">
+                        <span>الشهادات المفحوصة:</span>
+                        <span class="metric-value" id="ocspCertsChecked">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="log" id="ocspLog">
+                <div class="log-entry info">📝 جاهز لمحاكاة OCSP</div>
+            </div>
+        </div>
+
+        <!-- Simulation 4: OCSP Stapling -->
+        <div id="stapling" class="simulation-area">
+            <div class="control-panel">
+                <h3>📎 محاكاة OCSP Stapling - الحل الأمثل</h3>
+                <p>الخادم يحضر الإثبات مسبقاً ويرسله مع الشهادة - خصوصية وسرعة!</p>
+                <div style="margin: 15px 0;">
+                    <label style="display: block; margin-bottom: 10px;">
+                        <strong>تحديث الخادم (كل كم دقيقة):</strong>
+                    </label>
+                    <input type="range" id="staplingInterval" min="5" max="60" value="60" 
+                           oninput="document.getElementById('staplingIntervalValue').textContent = this.value">
+                    <span id="staplingIntervalValue" style="font-weight: bold; color: #667eea;">60</span> دقيقة
+                </div>
+                <button class="btn" onclick="startStaplingSimulation()">▶️ بدء المحاكاة</button>
+                <button class="btn btn-danger" onclick="revokeStaplingCert()">🚨 إلغاء الشهادة</button>
+                <button class="btn btn-success" onclick="triggerServerUpdate()">🔄 تحديث الخادم</button>
+                <button class="btn" onclick="resetStapling()">🔄 إعادة تعيين</button>
+            </div>
+
+            <div class="visualization" id="staplingViz" style="height: 500px; position: relative;">
+                <div class="entity browser" style="top: 30%; left: 50px;">
+                    🌐<br>المتصفح
+                </div>
+                <div class="entity server" style="top: 30%; right: 50px; left: auto;">
+                    🖥️<br>الخادم
+                </div>
+                <div class="entity ca" style="bottom: 50px; left: 50%; transform: translateX(-50%);">
+                    🏢<br>OCSP<br>Responder
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <div class="card-title">⏱️ الفجوة الزمنية</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="staplingGapProgress">0%</div>
+                    </div>
+                    <div class="metric">
+                        <span>وقت الإلغاء:</span>
+                        <span id="staplingRevocationTime">--:--</span>
+                    </div>
+                    <div class="metric">
+                        <span>التحديث القادم:</span>
+                        <span id="staplingNextUpdate">--:--</span>
+                    </div>
+                    <div class="metric">
+                        <span>الفجوة المتوقعة:</span>
+                        <span class="metric-value" id="staplingGap" style="color: #28a745;">-- دقيقة</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📊 المزايا</div>
+                    <div style="padding: 10px;">
+                        <div class="metric">
+                            <span>السرعة:</span>
+                            <span class="check">✅ ممتازة</span>
+                        </div>
+                        <div class="metric">
+                            <span>الخصوصية:</span>
+                            <span class="check">✅ محمية</span>
+                        </div>
+                        <div class="metric">
+                            <span>الموثوقية:</span>
+                            <span class="check">✅ عالية</span>
+                        </div>
+                        <div class="metric">
+                            <span>الحمل على CA:</span>
+                            <span class="check">✅ منخفض</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">🔄 حالة الخادم</div>
+                    <div class="metric">
+                        <span>حالة OCSP المخزنة:</span>
+                        <span class="metric-value" id="staplingCachedStatus" style="color: #28a745;">GOOD</span>
+                    </div>
+                    <div class="metric">
+                        <span>آخر تحديث:</span>
+                        <span id="staplingLastUpdate">--:--</span>
+                    </div>
+                    <div class="metric">
+                        <span>صالحة حتى:</span>
+                        <span id="staplingValidUntil">--:--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="log" id="staplingLog">
+                <div class="log-entry info">📝 جاهز لمحاكاة OCSP Stapling</div>
+            </div>
+        </div>
+
+        <!-- Simulation 5: Comparison -->
+        <div id="comparison" class="simulation-area">
+            <h3 style="text-align: center; color: #667eea; margin-bottom: 30px;">
+                📊 المقارنة الشاملة بين طرق التحقق من الإلغاء
+            </h3>
+
+            <div class="alert alert-info">
+                <strong>💡 نصيحة:</strong> OCSP Stapling هي الطريقة الموصى بها لمعظم التطبيقات الحديثة
+            </div>
+
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>المعيار</th>
+                        <th>CRL</th>
+                        <th>OCSP</th>
+                        <th>OCSP Stapling</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>السرعة</strong></td>
+                        <td>
+                            <span class="cross">❌ بطيء</span><br>
+                            <small>فجوة 12-24 ساعة</small>
+                        </td>
+                        <td>
+                            <span class="check">✅ سريع</span><br>
+                            <small>فجوة دقائق</small>
+                        </td>
+                        <td>
+                            <span class="check">✅ سريع</span><br>
+                            <small>فجوة 1 ساعة</small>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>الخصوصية</strong></td>
+                        <td>
+                            <span class="check">✅ جيدة</span><br>
+                            <small>CA لا تعرف أي شهادة تفحص</small>
+                        </td>
+                        <td>
+                            <span class="cross">❌ سيئة</span><br>
+                            <small>CA تعرف كل المواقع التي تزورها</small>
+                        </td>
+                        <td>
+                            <span class="check">✅ ممتازة</span><br>
+                            <small>لا اتصال مع CA من المتصفح</small>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>الأداء</strong></td>
+                        <td>
+                            <span class="cross">❌</span> بطيء<br>
+                            <small>تحميل أول: 3-5 ثواني</small>
+                        </td>
+                        <td>
+                            <span class="cross">❌</span> إضافة تأخير<br>
+                            <small>200-500ms لكل شهادة</small>
+                        </td>
+                        <td>
+                            <span class="check">✅</span> ممتاز<br>
+                            <small>لا تأخير إضافي</small>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>حجم البيانات</strong></td>
+                        <td>
+                            <span class="cross">❌</span> ضخم<br>
+                            <small>2-5 ميجابايت</small>
+                        </td>
+                        <td>
+                            <span class="check">✅</span> صغير<br>
+                            <small>~700 بايت</small>
+                        </td>
+                        <td>
+                            <span class="check">✅</span> صغير<br>
+                            <small>~500 بايت مع الشهادة</small>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>الحمل على CA</strong></td>
+                        <td>
+                            <span class="check">✅</span> منخفض<br>
+                            <small>نشر ملف كل 24 ساعة</small>
+                        </td>
+                        <td>
+                            <span class="cross">❌</span> عالي جداً<br>
+                            <small>ملايين الطلبات/الثانية</small>
+                        </td>
+                        <td>
+                            <span class="check">✅</span> متوازن<br>
+                            <small>الخوادم تسأل كل ساعة</small>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>الموثوقية</strong></td>
+                        <td>
+                            <span class="check">✅</span> عالية<br>
+                            <small>يعمل offline</small>
+                        </td>
+                        <td>
+                            <span class="cross">❌</span> منخفضة<br>
+                            <small>يعتمد على خادم OCSP</small>
+                        </td>
+                        <td>
+                            <span class="check">✅</span> عالية<br>
+                            <small>الخادم يخزن محلياً</small>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>الاستخدام الحالي</strong></td>
+                        <td>
+                            <span class="cross">❌</span> نادر<br>
+                            <small>أنظمة قديمة فقط</small>
+                        </td>
+                        <td>
+                            <span class="cross">⚠️</span> محدود<br>
+                            <small>معطل في معظم المتصفحات</small>
+                        </td>
+                        <td>
+                            <span class="check">✅</span> واسع<br>
+                            <small>الطريقة المفضلة</small>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="grid" style="margin-top: 40px;">
+                <div class="card">
+                    <div class="card-title">🎯 التوصيات</div>
+                    <div style="padding: 10px; line-height: 2;">
+                        <p><strong>للمواقع الحديثة:</strong></p>
+                        <p class="check">✅ استخدم OCSP Stapling</p>
+                        <br>
+                        <p><strong>للأنظمة القديمة:</strong></p>
+                        <p class="check">✅ CRL كحل مؤقت</p>
+                        <br>
+                        <p><strong>تجنب:</strong></p>
+                        <p class="cross">❌ OCSP المباشر (بدون Stapling)</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📈 إحصائيات الاستخدام</div>
+                    <div class="metric">
+                        <span>المواقع الكبرى:</span>
+                        <span>90% تستخدم Stapling</span>
+                    </div>
+                    <div class="metric">
+                        <span>التحديث الأسرع:</span>
+                        <span>OCSP: دقائق</span>
+                    </div>
+                    <div class="metric">
+                        <span>الأكثر خصوصية:</span>
+                        <span>OCSP Stapling</span>
+                    </div>
+                    <div class="metric">
+                        <span>الأكثر أماناً:</span>
+                        <span>OCSP Stapling</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">⚡ معايير الأداء</div>
+                    <canvas id="performanceChart" width="300" height="200"></canvas>
+                </div>
+            </div>
+
+            <div style="margin-top: 40px; padding: 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 15px; color: white;">
+                <h3 style="color: white; text-align: center; margin-bottom: 20px;">📚 الخلاصة النهائية</h3>
+                <div class="grid">
+                    <div>
+                        <h4>✅ OCSP Stapling هو الأفضل لأنه:</h4>
+                        <ul style="padding-right: 20px; line-height: 2;">
+                            <li>سريع (لا تأخير)</li>
+                            <li>يحمي الخصوصية (لا اتصال بـ CA)</li>
+                            <li>موثوق (لا اعتماد على خادم خارجي)</li>
+                            <li>فجوة صغيرة (ساعة بدل 24 ساعة)</li>
+                            <li>مدعوم من جميع المتصفحات الحديثة</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4>🎓 للطلاب:</h4>
+                        <p style="line-height: 1.8;">
+                            فهم هذه الطرق ضروري لأي شخص يعمل في الأمن السيبراني.
+                            OCSP Stapling هو المستقبل، لكن معرفة CRL و OCSP مهمة
+                            لفهم تطور الأنظمة الأمنية ولماذا وصلنا لما نحن عليه الآن.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let verificationStep = 0;
+        let verificationTimer = null;
+        let crlRevoked = false;
+        let crlRevocationTime = null;
+        let ocspRevoked = false;
+        let ocspRequestCount = 0;
+        let staplingRevoked = false;
+        let staplingRevocationTime = null;
+        let staplingLastUpdate = null;
+
+        // Tab switching
+        function showTab(tabName) {
+            // Hide all simulation areas
+            document.querySelectorAll('.simulation-area').forEach(area => {
+                area.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected simulation area
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        // Certificate Verification Simulation
+        function startVerification() {
+            resetVerification();
+            verificationStep = 0;
+            const startTime = Date.now();
+            
+            addLog('verificationLog', 'info', '🚀 بدء عملية التحقق من الشهادة...');
+            addLog('verificationLog', 'info', '🌐 الاتصال بـ https://ahli.com');
+            
+            setTimeout(() => executeVerificationStep(startTime), 1000);
+        }
+
+        function executeVerificationStep(startTime) {
+            verificationStep++;
+            
+            // Update step indicator
+            for (let i = 1; i <= 5; i++) {
+                const step = document.getElementById('step' + i);
+                if (i < verificationStep) {
+                    step.classList.add('completed');
+                    step.classList.remove('active');
+                } else if (i === verificationStep) {
+                    step.classList.add('active');
+                    step.classList.remove('completed');
+                } else {
+                    step.classList.remove('active', 'completed');
+                }
+            }
+            
+            switch(verificationStep) {
+                case 1:
+                    addLog('verificationLog', 'info', '📋 الخطوة 1: التحقق من النطاق...');
+                    addLog('verificationLog', 'info', '   النطاق المطلوب: ahli.com');
+                    addLog('verificationLog', 'info', '   النطاق في الشهادة: ahli.com');
+                    setTimeout(() => {
+                        addLog('verificationLog', 'success', '   ✅ تطابق كامل! الخطوة 1 نجحت');
+                        document.getElementById('completedSteps').textContent = '1/5';
+                        setTimeout(() => executeVerificationStep(startTime), 1500);
+                    }, 1000);
+                    break;
+                    
+                case 2:
+                    addLog('verificationLog', 'info', '📅 الخطوة 2: التحقق من التواريخ...');
+                    addLog('verificationLog', 'info', '   صالح من: 01/01/2024');
+                    addLog('verificationLog', 'info', '   صالح حتى: 31/12/2024');
+                    addLog('verificationLog', 'info', '   التاريخ الحالي: 20/12/2024');
+                    setTimeout(() => {
+                        addLog('verificationLog', 'success', '   ✅ الشهادة صالحة! الخطوة 2 نجحت');
+                        document.getElementById('completedSteps').textContent = '2/5';
+                        setTimeout(() => executeVerificationStep(startTime), 1500);
+                    }, 1000);
+                    break;
+                    
+                case 3:
+                    // Show intermediate and CA
+                    document.getElementById('vIntermediate').style.display = 'block';
+                    document.getElementById('vCA').style.display = 'block';
+                    
+                    addLog('verificationLog', 'info', '🔐 الخطوة 3: التحقق من سلسلة التواقيع...');
+                    addLog('verificationLog', 'info', '   3أ: التحقق من توقيع شهادة الموقع');
+                    setTimeout(() => {
+                        addLog('verificationLog', 'info', '   - فك التوقيع بمفتاح Intermediate العام...');
+                        setTimeout(() => {
+                            addLog('verificationLog', 'info', '   - حساب Hash للشهادة...');
+                            setTimeout(() => {
+                                addLog('verificationLog', 'success', '   - ✅ التواقيع متطابقة!');
+                                document.getElementById('signaturesVerified').textContent = '1';
+                                setTimeout(() => {
+                                    addLog('verificationLog', 'info', '   3ب: التحقق من توقيع Intermediate');
+                                    setTimeout(() => {
+                                        addLog('verificationLog', 'info', '   - فك التوقيع بمفتاح Root العام...');
+                                        setTimeout(() => {
+                                            addLog('verificationLog', 'success', '   - ✅ التواقيع متطابقة!');
+                                            document.getElementById('signaturesVerified').textContent = '2';
+                                            addLog('verificationLog', 'success', '   ✅ السلسلة كاملة صحيحة! الخطوة 3 نجحت');
+                                            document.getElementById('completedSteps').textContent = '3/5';
+                                            document.getElementById('chainDepth').textContent = '3 مستويات';
+                                            setTimeout(() => executeVerificationStep(startTime), 1500);
+                                        }, 1000);
+                                    }, 800);
+                                }, 1000);
+                            }, 800);
+                        }, 800);
+                    }, 1000);
+                    break;
+                    
+                case 4:
+                    addLog('verificationLog', 'info', '🏢 الخطوة 4: التحقق من الثقة...');
+                    addLog('verificationLog', 'info', '   البحث عن DigiCert Root CA في Trust Store...');
+                    setTimeout(() => {
+                        addLog('verificationLog', 'info', '   - فتح Trust Store في Windows...');
+                        setTimeout(() => {
+                            addLog('verificationLog', 'info', '   - البحث عن Fingerprint...');
+                            setTimeout(() => {
+                                addLog('verificationLog', 'success', '   - ✅ وُجدت! DigiCert موثوقة');
+                                addLog('verificationLog', 'success', '   ✅ Root CA موثوقة! الخطوة 4 نجحت');
+                                document.getElementById('completedSteps').textContent = '4/5';
+                                setTimeout(() => executeVerificationStep(startTime), 1500);
+                            }, 1000);
+                        }, 800);
+                    }, 1000);
+                    break;
+                    
+                case 5:
+                    addLog('verificationLog', 'info', '🔍 الخطوة 5: التحقق من الإلغاء...');
+                    addLog('verificationLog', 'info', '   استخدام OCSP Stapling...');
+                    setTimeout(() => {
+                        addLog('verificationLog', 'info', '   - فحص استجابة OCSP المرفقة...');
+                        setTimeout(() => {
+                            addLog('verificationLog', 'info', '   - الحالة: GOOD');
+                            addLog('verificationLog', 'info', '   - صالحة حتى: ' + new Date(Date.now() + 3600000).toLocaleTimeString('ar-SA'));
+                            setTimeout(() => {
+                                addLog('verificationLog', 'success', '   ✅ الشهادة غير ملغاة! الخطوة 5 نجحت');
+                                document.getElementById('completedSteps').textContent = '5/5';
+                                setTimeout(() => {
+                                    const elapsed = Date.now() - startTime;
+                                    document.getElementById('verificationTime').textContent = elapsed + 'ms';
+                                    addLog('verificationLog', 'success', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+                                    addLog('verificationLog', 'success', '🎉 اكتملت جميع الخطوات بنجاح!');
+                                    addLog('verificationLog', 'success', '🔒 الموقع آمن وموثوق');
+                                    addLog('verificationLog', 'success', '⏱️ الوقت الكلي: ' + elapsed + 'ms');
+                                    document.getElementById('certStatus').innerHTML = '<span style="color: #28a745;">✅ صالحة وموثوقة</span>';
+                                }, 1000);
+                            }, 1000);
+                        }, 800);
+                    }, 1000);
+                    break;
+            }
+        }
+
+        function resetVerification() {
+            verificationStep = 0;
+            document.getElementById('verificationLog').innerHTML = '<div class="log-entry info">📝 جاهز للبدء... انقر على "بدء المحاكاة"</div>';
+            document.getElementById('certStatus').textContent = '⏳ انتظار';
+            document.getElementById('verificationTime').textContent = '0ms';
+            document.getElementById('completedSteps').textContent = '0/5';
+            document.getElementById('signaturesVerified').textContent = '0';
+            document.getElementById('chainDepth').textContent = '0 مستوى';
+            
+            // Reset step indicators
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById('step' + i).classList.remove('active', 'completed');
+            }
+            
+            // Hide intermediate and CA
+            document.getElementById('vIntermediate').style.display = 'none';
+            document.getElementById('vCA').style.display = 'none';
+        }
+
+        // CRL Simulation
+        function startCRLSimulation() {
+            resetCRL();
+            addLog('crlLog', 'info', '🌅 00:00 - بدء يوم جديد');
+            addLog('crlLog', 'info', '📜 نشر CRL اليومي من DigiCert');
+            addLog('crlLog', 'info', '   - الحجم: 2.3 ميجابايت');
+            addLog('crlLog', 'info', '   - عدد الشهادات الملغاة: 50,000');
+            addLog('crlLog', 'success', '✅ CRL منشورة ومتاحة للتحميل');
+            
+            // Add timeline entry
+            addTimelineEntry('crlTimeline', '00:00', 'نشر CRL اليومي', 'آخر قائمة منشورة تحتوي على جميع الشهادات الملغاة');
+        }
+
+        function triggerCertRevocation() {
+            if (crlRevoked) {
+                alert('الشهادة ملغاة مسبقاً!');
+                return;
+            }
+            
+            crlRevoked = true;
+            const now = new Date();
+            crlRevocationTime = now;
+            
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const timeStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+            
+            addLog('crlLog', 'error', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            addLog('crlLog', 'error', `🚨 ${timeStr} - كارثة أمنية!`);
+            addLog('crlLog', 'error', '   - تم اختراق خادم البنك');
+            addLog('crlLog', 'error', '   - المفتاح الخاص تم نسخه!');
+            addLog('crlLog', 'warning', `⏰ ${timeStr} - طلب إلغاء عاجل من البنك`);
+            addLog('crlLog', 'success', '✅ تم الإلغاء في قاعدة بيانات CA');
+            addLog('crlLog', 'warning', '⚠️ لكن... CRL لن تُحدث حتى 23:00');
+            
+            const interval = parseInt(document.getElementById('crlInterval').value);
+            const nextPublish = new Date(now);
+            nextPublish.setHours(23, 0, 0, 0);
+            
+            const gapHours = Math.floor((nextPublish - now) / 3600000);
+            const gapMinutes = Math.floor(((nextPublish - now) % 3600000) / 60000);
+            
+            document.getElementById('crlTheftTime').textContent = timeStr;
+            document.getElementById('crlNextPublish').textContent = '23:00';
+            document.getElementById('crlGap').innerHTML = `<span style="color: #dc3545;">${gapHours} ساعة و ${gapMinutes} دقيقة</span>`;
+            
+            const gapPercent = ((nextPublish - now) / (interval * 3600000)) * 100;
+            document.getElementById('crlGapProgress').style.width = gapPercent + '%';
+            document.getElementById('crlGapProgress').textContent = `فجوة أمنية: ${gapHours}h ${gapMinutes}m`;
+            
+            addLog('crlLog', 'error', `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+            addLog('crlLog', 'error', `⚠️ المخترق لديه ${gapHours} ساعة و ${gapMinutes} دقيقة!`);
+            addLog('crlLog', 'error', '   يمكنه خلال هذا الوقت:');
+            addLog('crlLog', 'error', '   - إنشاء موقع مزيف');
+            addLog('crlLog', 'error', '   - سرقة بيانات العملاء');
+            addLog('crlLog', 'error', '   - الاختفاء قبل نشر CRL الجديدة');
+            
+            addTimelineEntry('crlTimeline', timeStr, '🚨 سرقة المفتاح الخاص', 'اختراق وسرقة المفتاح الخاص للبنك');
+            addTimelineEntry('crlTimeline', timeStr, '✅ طلب إلغاء', 'تم الإلغاء في قاعدة البيانات، لكن CRL القديمة لا تزال صالحة');
+            
+            setTimeout(() => {
+                addLog('crlLog', 'warning', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+                addLog('crlLog', 'warning', '🕐 23:00 - وقت نشر CRL الجديدة');
+                addLog('crlLog', 'info', '   - إنشاء CRL محدثة...');
+                setTimeout(() => {
+                    addLog('crlLog', 'info', '   - إضافة الشهادة الملغاة للقائمة...');
+                    setTimeout(() => {
+                        addLog('crlLog', 'success', '✅ CRL الجديدة منشورة');
+                        addLog('crlLog', 'success', '   - المتصفحات الآن ستعلم بالإلغاء');
+                        addLog('crlLog', 'success', '   - الثغرة الأمنية انتهت');
+                        addTimelineEntry('crlTimeline', '23:00', '✅ نشر CRL جديدة', 'الآن المتصفحات ستعلم بالشهادة الملغاة');
+                        document.getElementById('crlGapProgress').style.width = '0%';
+                        document.getElementById('crlGapProgress').textContent = 'انتهت الفجوة';
+                    }, 1000);
+                }, 1000);
+            }, 5000);
+        }
+
+        function resetCRL() {
+            crlRevoked = false;
+            crlRevocationTime = null;
+            document.getElementById('crlLog').innerHTML = '<div class="log-entry info">📝 اضغط "بدء المحاكاة" لبدء محاكاة CRL</div>';
+            document.getElementById('crlTimeline').innerHTML = `
+                <div class="timeline-item">
+                    <div class="timeline-marker">⏰</div>
+                    <div class="timeline-content">
+                        <strong>00:00</strong> - نشر CRL اليومي<br>
+                        <small>آخر قائمة منشورة تحتوي على جميع الشهادات الملغاة</small>
+                    </div>
+                </div>
+            `;
+            document.getElementById('crlTheftTime').textContent = '--:--';
+            document.getElementById('crlNextPublish').textContent = '--:--';
+            document.getElementById('crlGap').textContent = '-- ساعة';
+            document.getElementById('crlGapProgress').style.width = '0%';
+            document.getElementById('crlGapProgress').textContent = '0%';
+        }
+
+        // OCSP Simulation
+        function startOCSPSimulation() {
+            resetOCSP();
+            addLog('ocspLog', 'info', '🚀 بدء محاكاة OCSP');
+            addLog('ocspLog', 'info', '🌐 المتصفح جاهز للتحقق من الشهادات');
+            addLog('ocspLog', 'success', '✅ OCSP Responder متصل وجاهز');
+        }
+
+        function simulateOCSPCheck() {
+            ocspRequestCount++;
+            document.getElementById('ocspRequestCount').textContent = ocspRequestCount;
+            document.getElementById('ocspCertsChecked').textContent = ocspRequestCount;
+            
+            addLog('ocspLog', 'info', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            addLog('ocspLog', 'info', `📤 طلب #${ocspRequestCount} إلى OCSP Responder`);
+            
+            // Log privacy leak
+            const userIP = '85.123.45.67';
+            const website = 'ahli.com';
+            addLog('ocspLog', 'warning', `   🕵️ CA يعرف الآن: IP ${userIP} يزور ${website}`);
+            
+            // Add to privacy log
+            const privacyLog = document.getElementById('ocspPrivacyLog');
+            const entry = document.createElement('div');
+            entry.style.cssText = 'padding: 8px; background: #fff3cd; border-radius: 5px; margin: 5px 0; font-size: 13px;';
+            entry.innerHTML = `<strong>${new Date().toLocaleTimeString('ar-SA')}:</strong> IP ${userIP} → ${website}`;
+            privacyLog.appendChild(entry);
+            
+            setTimeout(() => {
+                const status = ocspRevoked ? 'REVOKED' : 'GOOD';
+                const statusColor = ocspRevoked ? '#dc3545' : '#28a745';
+                
+                addLog('ocspLog', ocspRevoked ? 'error' : 'success', `📥 استجابة: ${status}`);
+                addLog('ocspLog', 'info', `   ⏱️ زمن الاستجابة: ${Math.floor(Math.random() * 300 + 200)}ms`);
+                
+                document.getElementById('ocspCertStatus').textContent = status;
+                document.getElementById('ocspCertStatus').style.color = statusColor;
+                
+                if (ocspRevoked) {
+                    addLog('ocspLog', 'error', '🚨 الشهادة ملغاة! تحذير للمستخدم');
+                } else {
+                    addLog('ocspLog', 'success', '✅ الشهادة صالحة');
+                }
+            }, 300);
+        }
+
+        function simulateOCSPRevocation() {
+            if (ocspRevoked) {
+                alert('الشهادة ملغاة مسبقاً!');
+                return;
+            }
+            
+            ocspRevoked = true;
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ar-SA');
+            
+            addLog('ocspLog', 'error', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            addLog('ocspLog', 'error', `🚨 ${timeStr} - إلغاء الشهادة!`);
+            addLog('ocspLog', 'error', '   - سرقة المفتاح الخاص');
+            addLog('ocspLog', 'success', '✅ تم التحديث في قاعدة البيانات فوراً');
+            addLog('ocspLog', 'success', '✅ OCSP Responder محدّث');
+            addLog('ocspLog', 'info', '⚡ الفجوة الزمنية: دقائق فقط!');
+            
+            document.getElementById('ocspCertStatus').textContent = 'REVOKED';
+            document.getElementById('ocspCertStatus').style.color = '#dc3545';
+            
+            addLog('ocspLog', 'info', '🧪 جرب الآن: اضغط "فحص شهادة" لترى الحماية الفورية');
+        }
+
+        function resetOCSP() {
+            ocspRevoked = false;
+            ocspRequestCount = 0;
+            document.getElementById('ocspLog').innerHTML = '<div class="log-entry info">📝 جاهز لمحاكاة OCSP</div>';
+            document.getElementById('ocspPrivacyLog').innerHTML = `
+                <div style="padding: 10px; background: #fff3cd; border-radius: 5px; margin: 10px 0;">
+                    <strong>⚠️ تحذير:</strong> CA يسجل كل طلب!
+                </div>
+            `;
+            document.getElementById('ocspCertStatus').textContent = 'GOOD';
+            document.getElementById('ocspCertStatus').style.color = '#28a745';
+            document.getElementById('ocspRequestCount').textContent = '0';
+            document.getElementById('ocspCertsChecked').textContent = '0';
+        }
+
+        // OCSP Stapling Simulation
+        function startStaplingSimulation() {
+            resetStapling();
+            const now = new Date();
+            staplingLastUpdate = now;
+            
+            addLog('staplingLog', 'info', '🚀 بدء محاكاة OCSP Stapling');
+            addLog('staplingLog', 'info', '🖥️ الخادم يبدأ عملية التحضير...');
+            
+            setTimeout(() => {
+                addLog('staplingLog', 'info', '📡 الخادم يتصل بـ OCSP Responder');
+                setTimeout(() => {
+                    addLog('staplingLog', 'info', '   📤 طلب: هل شهادتي صالحة؟');
+                    setTimeout(() => {
+                        addLog('staplingLog', 'success', '   📥 استجابة: GOOD');
+                        addLog('staplingLog', 'success', '💾 حفظ الاستجابة محلياً');
+                        addLog('staplingLog', 'success', '✅ الخادم جاهز لخدمة العملاء');
+                        
+                        document.getElementById('staplingCachedStatus').textContent = 'GOOD';
+                        document.getElementById('staplingCachedStatus').style.color = '#28a745';
+                        document.getElementById('staplingLastUpdate').textContent = now.toLocaleTimeString('ar-SA');
+                        
+                        const validUntil = new Date(now.getTime() + 60 * 60 * 1000);
+                        document.getElementById('staplingValidUntil').textContent = validUntil.toLocaleTimeString('ar-SA');
+                        
+                        addLog('staplingLog', 'info', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+                        addLog('staplingLog', 'info', '👤 عميل يتصل بالموقع...');
+                        setTimeout(() => {
+                            addLog('staplingLog', 'info', '📦 الخادم يرسل:');
+                            addLog('staplingLog', 'info', '   1. الشهادة');
+                            addLog('staplingLog', 'info', '   2. Intermediate CA');
+                            addLog('staplingLog', 'info', '   3. OCSP Response (مدبوسة!)');
+                            setTimeout(() => {
+                                addLog('staplingLog', 'success', '✅ المتصفح تحقق بنجاح');
+                                addLog('staplingLog', 'success', '🔒 اتصال آمن');
+                                addLog('staplingLog', 'success', '🔐 خصوصية محمية (لا اتصال بـ CA)');
+                            }, 1500);
+                        }, 2000);
+                    }, 1000);
+                }, 800);
+            }, 1000);
+        }
+
+        function revokeStaplingCert() {
+            if (staplingRevoked) {
+                alert('الشهادة ملغاة مسبقاً!');
+                return;
+            }
+            
+            staplingRevoked = true;
+            const now = new Date();
+            staplingRevocationTime = now;
+            
+            const timeStr = now.toLocaleTimeString('ar-SA');
+            
+            addLog('staplingLog', 'error', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            addLog('staplingLog', 'error', `🚨 ${timeStr} - إلغاء الشهادة!`);
+            addLog('staplingLog', 'error', '   - اكتشاف سرقة المفتاح');
+            addLog('staplingLog', 'success', '✅ تم الإلغاء في CA');
+            addLog('staplingLog', 'warning', '⏰ الخادم سيعلم في التحديث القادم');
+            
+            const interval = parseInt(document.getElementById('staplingInterval').value);
+            const nextUpdate = new Date(staplingLastUpdate.getTime() + interval * 60 * 1000);
+            const gapMinutes = Math.floor((nextUpdate - now) / 60000);
+            
+            document.getElementById('staplingRevocationTime').textContent = timeStr;
+            document.getElementById('staplingNextUpdate').textContent = nextUpdate.toLocaleTimeString('ar-SA');
+            document.getElementById('staplingGap').innerHTML = `<span style="color: #ffc107;">${gapMinutes} دقيقة</span>`;
+            
+            const gapPercent = ((nextUpdate - now) / (interval * 60 * 1000)) * 100;
+            document.getElementById('staplingGapProgress').style.width = gapPercent + '%';
+            document.getElementById('staplingGapProgress').textContent = `فجوة: ${gapMinutes} دقيقة`;
+            
+            addLog('staplingLog', 'warning', `⏰ الفجوة: ${gapMinutes} دقيقة فقط`);
+            addLog('staplingLog', 'info', '💡 أفضل بكثير من 12-24 ساعة في CRL!');
+        }
+
+        function triggerServerUpdate() {
+            if (!staplingRevoked) {
+                addLog('staplingLog', 'info', '🔄 تحديث دوري للخادم...');
+                addLog('staplingLog', 'success', '✅ لا يوجد تغيير، الشهادة لا تزال صالحة');
+                return;
+            }
+            
+            const now = new Date();
+            staplingLastUpdate = now;
+            
+            addLog('staplingLog', 'info', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            addLog('staplingLog', 'info', `🔄 ${now.toLocaleTimeString('ar-SA')} - تحديث الخادم`);
+            addLog('staplingLog', 'info', '📡 الاتصال بـ OCSP Responder...');
+            
+            setTimeout(() => {
+                addLog('staplingLog', 'info', '   📤 طلب حالة الشهادة');
+                setTimeout(() => {
+                    addLog('staplingLog', 'error', '   📥 استجابة: REVOKED');
+                    addLog('staplingLog', 'error', '❌ الشهادة ملغاة!');
+                    addLog('staplingLog', 'warning', '🛑 الخادم يتوقف عن قبول اتصالات جديدة');
+                    
+                    document.getElementById('staplingCachedStatus').textContent = 'REVOKED';
+                    document.getElementById('staplingCachedStatus').style.color = '#dc3545';
+                    document.getElementById('staplingLastUpdate').textContent = now.toLocaleTimeString('ar-SA');
+                    document.getElementById('staplingGapProgress').style.width = '0%';
+                    document.getElementById('staplingGapProgress').textContent = 'انتهت الفجوة';
+                    
+                    addLog('staplingLog', 'success', '✅ الحماية الآن فعالة!');
+                    addLog('staplingLog', 'info', '   - لن يُصدر OCSP Stapled');
+                    addLog('staplingLog', 'info', '   - المتصفحات ستحذر المستخدمين');
+                }, 1000);
+            }, 800);
+        }
+
+        function resetStapling() {
+            staplingRevoked = false;
+            staplingRevocationTime = null;
+            staplingLastUpdate = null;
+            
+            document.getElementById('staplingLog').innerHTML = '<div class="log-entry info">📝 جاهز لمحاكاة OCSP Stapling</div>';
+            document.getElementById('staplingCachedStatus').textContent = 'GOOD';
+            document.getElementById('staplingCachedStatus').style.color = '#28a745';
+            document.getElementById('staplingLastUpdate').textContent = '--:--';
+            document.getElementById('staplingValidUntil').textContent = '--:--';
+            document.getElementById('staplingRevocationTime').textContent = '--:--';
+            document.getElementById('staplingNextUpdate').textContent = '--:--';
+            document.getElementById('staplingGap').textContent = '-- دقيقة';
+            document.getElementById('staplingGapProgress').style.width = '0%';
+            document.getElementById('staplingGapProgress').textContent = '0%';
+        }
+
+        // Helper functions
+        function addLog(logId, type, message) {
+            const log = document.getElementById(logId);
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = message;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function addTimelineEntry(timelineId, time, title, description) {
+            const timeline = document.getElementById(timelineId);
+            const entry = document.createElement('div');
+            entry.className = 'timeline-item animate-slide-left';
+            entry.innerHTML = `
+                <div class="timeline-marker">⏰</div>
+                <div class="timeline-content">
+                    <strong>${time}</strong> - ${title}<br>
+                    <small>${description}</small>
+                </div>
+            `;
+            timeline.appendChild(entry);
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            console.log('🔐 محاكاة PKI جاهزة');
+            
+            // Draw simple performance chart
+            drawPerformanceChart();
+        };
+
+        function drawPerformanceChart() {
+            const canvas = document.getElementById('performanceChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, width, height);
+            
+            // Data
+            const methods = ['CRL', 'OCSP', 'Stapling'];
+            const speeds = [3000, 500, 0]; // milliseconds (lower is better)
+            const colors = ['#dc3545', '#ffc107', '#28a745'];
+            
+            // Find max for scaling
+            const max = Math.max(...speeds);
+            
+            // Draw bars
+            const barWidth = width / (methods.length * 2);
+            const spacing = barWidth / 2;
+            
+            methods.forEach((method, i) => {
+                const x = i * (barWidth * 2) + spacing;
+                const barHeight = (speeds[i] / max) * (height - 50);
+                const y = height - barHeight - 30;
+                
+                // Draw bar
+                ctx.fillStyle = colors[i];
+                ctx.fillRect(x, y, barWidth, barHeight);
+                
+                // Draw label
+                ctx.fillStyle = '#333';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(method, x + barWidth/2, height - 10);
+                
+                // Draw value
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 12px Arial';
+                if (speeds[i] === 0) {
+                    ctx.fillText('فوري', x + barWidth/2, y + 20);
+                } else {
+                    ctx.fillText(speeds[i] + 'ms', x + barWidth/2, y + 20);
+                }
+            });
+            
+            // Title
+            ctx.fillStyle = '#667eea';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('زمن الاستجابة (أقل = أفضل)', width/2, 20);
+        }
+    </script>
+</body>
+</html>
